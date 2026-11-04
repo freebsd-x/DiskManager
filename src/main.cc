@@ -460,14 +460,15 @@ int main(int argc, char** argv) {
                 auto fetch_page = std::make_shared<std::function<void(uint32_t)>>();
                 *fetch_page = [disk_name, part_col_ptr, selected_partition,
                                selected_mounted, parts, fetch_page](uint32_t page) {
-                    struct Req { char disk[32]; uint32_t page; } req{};
-                    std::strncpy(req.disk, disk_name.c_str(), sizeof(req.disk) - 1);
-                    req.page = page;
+                    DiskPartitionsRequest req{};
+                    std::strncpy(req.disk_, disk_name.c_str(), sizeof(req.disk_) - 1);
+                    req.page_ = page;
                     g_xbus->Call("com.freebsdx.Disk",
                         static_cast<uint32_t>(DiskOpcode::ListPartitions),
                         {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
                         [part_col_ptr, selected_partition, selected_mounted,
                          parts, fetch_page, page](const XBusMessage& r) {
+                            if (r.opcode_ != static_cast<uint32_t>(DiskOpcode::ListPartitions)) return;
                             PartitionListPage pg{};
                             std::memcpy(&pg, r.payload_, sizeof(pg));
                             PartitionInfo& p = pg.partition_;
