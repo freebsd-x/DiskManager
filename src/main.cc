@@ -123,6 +123,7 @@ int main(int argc, char** argv) {
             disk_col->setGap(1.0f);
             *disk_col_ptr = disk_col;
 
+            disk_col->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             auto disk_scroll = std::make_shared<ScrollViewWidget>(disk_col);
             disk_scroll->setFlexGrow(1.0f);
 
@@ -141,6 +142,7 @@ int main(int argc, char** argv) {
             pool_col->setGap(1.0f);
             *pool_col_ptr = pool_col;
 
+            pool_col->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             auto pool_scroll = std::make_shared<ScrollViewWidget>(pool_col);
             pool_scroll->setFixedSize(0.0f, 130.0f);
 
@@ -150,6 +152,7 @@ int main(int argc, char** argv) {
                     std::make_shared<DividerWidget>(0.5f),
                     pools_hdr_row, pool_scroll });
             left_panel->setFixedSize(250.0f, 0.0f);
+            left_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             left_panel->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
 
             // ── Right panel ──────────────────────────────────────────────────
@@ -178,6 +181,7 @@ int main(int argc, char** argv) {
                 std::vector<std::shared_ptr<Widget>>{
                     section_hdr_row, part_scroll });
             right_panel->setFlexGrow(1.0f);
+            right_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
             right_panel->setBackgroundColor(Color{0.10f, 0.10f, 0.12f, 1.0f});
 
             // ── Main content row ─────────────────────────────────────────────
@@ -446,7 +450,7 @@ int main(int argc, char** argv) {
                             std::vector<TableColumn> columns{
                                 {"Device", 130.0f}, {"FS", 70.0f},
                                 {"Size", 84.0f, CellAlign::Right}, {"Used", 60.0f, CellAlign::Right},
-                                {"Mount point", 170.0f}, {"Label", 110.0f}};
+                                {"Mount point", 170.0f, CellAlign::Left, 2.0f}, {"Label", 110.0f, CellAlign::Left, 1.0f}};
                             std::vector<std::vector<std::string>> rows;
                             rows.reserve(parts->size());
                             for (const PartitionInfo& pi : *parts) {
@@ -538,7 +542,10 @@ int main(int argc, char** argv) {
                             model_lbl->setColor(Color{0.45f, 0.45f, 0.50f, 1.0f});
 
                             auto entry_col = std::make_shared<FlexColumn>(
-                                std::vector<std::shared_ptr<Widget>>{ name_lbl, info_lbl, model_lbl });
+                                std::vector<std::shared_ptr<Widget>>{ name_lbl, info_lbl, model_lbl,
+                                    // as wide as the button, which would centre it otherwise
+                                    std::make_shared<FlexRow>(std::vector<std::shared_ptr<Widget>>{
+                                        std::make_shared<Spacer>(1, 0, true)}) });
                             entry_col->setGap(2.0f);
 
                             auto entry_btn = std::make_shared<ButtonWidget>(
