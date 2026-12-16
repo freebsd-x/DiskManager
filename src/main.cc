@@ -60,7 +60,6 @@ int main(int argc, char** argv) {
     auto section_hdr_ptr  = std::make_shared<std::shared_ptr<TextWidget>>();
     auto status_lbl_ptr   = std::make_shared<std::shared_ptr<TextWidget>>();
     auto footer_row_ptr   = std::make_shared<std::shared_ptr<FlexRow>>();
-    auto mount_input_ptr  = std::make_shared<std::shared_ptr<TextInputWidget>>();
     auto label_input_ptr  = std::make_shared<std::shared_ptr<TextInputWidget>>();
     auto fs_ufs_btn_ptr   = std::make_shared<std::shared_ptr<ButtonWidget>>();
     auto fs_fat_btn_ptr   = std::make_shared<std::shared_ptr<ButtonWidget>>();
@@ -69,7 +68,6 @@ int main(int argc, char** argv) {
     auto refresh_all         = std::make_shared<std::function<void()>>();
     auto refresh_partitions  = std::make_shared<std::function<void()>>();
     auto show_normal_footer  = std::make_shared<std::function<void()>>();
-    auto show_mount_footer   = std::make_shared<std::function<void()>>();
     auto show_format_footer  = std::make_shared<std::function<void()>>();
 
     static XBusClient* g_xbus = nullptr;
@@ -196,9 +194,25 @@ int main(int argc, char** argv) {
             status_lbl->setFlexGrow(1.0f);
             *status_lbl_ptr = status_lbl;
 
+            // It's mounted in /media under its own name: the desktop picks the place.
             auto mount_btn = std::make_shared<ButtonWidget>("Mount",
-                [show_mount_footer]() {
-                    if (*show_mount_footer) (*show_mount_footer)();
+                [selected_partition, selected_mounted, set_status, refresh_partitions]() {
+                    if (selected_partition->empty()) { set_status("Select a partition to mount."); return; }
+                    if (*selected_mounted) { set_status("It is mounted already."); return; }
+                    if (!g_xbus) return;
+                    set_status("Mounting…");
+                    DiskMountRequest req{};
+                    std::strncpy(req.device_, selected_partition->c_str(), sizeof(req.device_) - 1);
+                    g_xbus->Call("com.freebsdx.Disk",
+                        static_cast<uint32_t>(DiskOpcode::Mount),
+                        {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
+                        [set_status, refresh_partitions](const XBusMessage& r) {
+                            DiskStatusResponse resp{};
+                            std::memcpy(&resp, r.payload_, sizeof(resp));
+                            resp.message_[sizeof(resp.message_)-1] = '\0';
+                            set_status(resp.message_);
+                            if (*refresh_partitions) (*refresh_partitions)();
+                        });
                 });
             mount_btn->setFontSize(12.0f);
             mount_btn->setFixedSize(72.0f, 28.0f);
@@ -233,8 +247,13 @@ int main(int argc, char** argv) {
             unmount_btn->setFixedSize(80.0f, 28.0f);
             unmount_btn->setBackgroundColor(Color{0.30f, 0.20f, 0.10f, 1.0f});
 
+            auto format_lbl = std::make_shared<TextWidget>("Format:", 12.0f);
+            format_lbl->setColor(Color{0.85f, 0.55f, 0.55f, 1.0f});
             auto format_btn = std::make_shared<ButtonWidget>("Format…",
-                [show_format_footer]() {
+                [show_format_footer, selected_partition, selected_mounted, set_status, format_lbl]() {
+                    if (selected_partition->empty()) { set_status("Select a partition to format."); return; }
+                    if (*selected_mounted) { set_status("Unmount it first."); return; }
+                    format_lbl->setText("Erase everything on " + *selected_partition + "?");
                     if (*show_format_footer) (*show_format_footer)();
                 });
             format_btn->setFontSize(12.0f);
@@ -281,53 +300,6 @@ int main(int argc, char** argv) {
             *footer_row_ptr = footer_row;
 
             // ── Mount footer ─────────────────────────────────────────────────
-            auto mount_input = std::make_shared<TextInputWidget>("/mnt");
-            mount_input->setPlaceholder("Mount point, e.g. /mnt/usb");
-            mount_input->setFlexGrow(1.0f);
-            mount_input->setFixedSize(0.0f, 28.0f);
-            *mount_input_ptr = mount_input;
-
-            auto mount_confirm_btn = std::make_shared<ButtonWidget>("Mount",
-                [selected_partition, mount_input_ptr, set_status,
-                 show_normal_footer, refresh_partitions]() {
-                    if (selected_partition->empty()) {
-                        set_status("Select a partition to mount.");
-                        if (*show_normal_footer) (*show_normal_footer)();
-                        return;
-                    }
-                    if (!g_xbus) return;
-                    std::string mpt = (*mount_input_ptr) ? (*mount_input_ptr)->getText() : "/mnt";
-                    DiskMountRequest req{};
-                    std::strncpy(req.device_,      selected_partition->c_str(), sizeof(req.device_)      - 1);
-                    std::strncpy(req.mount_point_,  mpt.c_str(),                sizeof(req.mount_point_) - 1);
-                    g_xbus->Call("com.freebsdx.Disk",
-                        static_cast<uint32_t>(DiskOpcode::Mount),
-                        {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
-                        [set_status, refresh_partitions](const XBusMessage& r) {
-                            DiskStatusResponse resp{};
-                            std::memcpy(&resp, r.payload_, sizeof(resp));
-                            resp.message_[sizeof(resp.message_)-1] = '\0';
-                            set_status(resp.success_ ? "Mounted." : std::string("Error: ") + resp.message_);
-                            if (*refresh_partitions) (*refresh_partitions)();
-                        });
-                    if (*show_normal_footer) (*show_normal_footer)();
-                });
-            mount_confirm_btn->setFontSize(12.0f);
-            mount_confirm_btn->setFixedSize(72.0f, 28.0f);
-            mount_confirm_btn->setBackgroundColor(Color{0.20f, 0.40f, 0.22f, 1.0f});
-
-            auto mount_cancel_btn = std::make_shared<ButtonWidget>("Cancel",
-                [show_normal_footer]() {
-                    if (*show_normal_footer) (*show_normal_footer)();
-                });
-            mount_cancel_btn->setFontSize(12.0f);
-            mount_cancel_btn->setFixedSize(72.0f, 28.0f);
-            mount_cancel_btn->setBackgroundColor(Color{0.25f, 0.25f, 0.28f, 1.0f});
-
-            auto mount_lbl = std::make_shared<TextWidget>("Mount partition at:", 12.0f);
-            mount_lbl->setColor(Color{0.70f, 0.70f, 0.70f, 1.0f});
-
-            // ── Format footer ─────────────────────────────────────────────────
             auto label_input = std::make_shared<TextInputWidget>("");
             label_input->setPlaceholder("Label (optional)");
             label_input->setFlexGrow(1.0f);
@@ -356,7 +328,7 @@ int main(int argc, char** argv) {
             fs_fat_btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
             *fs_fat_btn_ptr = fs_fat_btn;
 
-            auto format_confirm_btn = std::make_shared<ButtonWidget>("Format!",
+            auto format_confirm_btn = std::make_shared<ButtonWidget>("Erase",
                 [selected_partition, format_fs, label_input_ptr, set_status,
                  show_normal_footer, refresh_partitions]() {
                     if (selected_partition->empty()) {
@@ -394,8 +366,6 @@ int main(int argc, char** argv) {
             format_cancel_btn->setFixedSize(72.0f, 28.0f);
             format_cancel_btn->setBackgroundColor(Color{0.25f, 0.25f, 0.28f, 1.0f});
 
-            auto format_lbl = std::make_shared<TextWidget>("Format:", 12.0f);
-            format_lbl->setColor(Color{0.85f, 0.55f, 0.55f, 1.0f});
 
             // ── Footer mode switchers ─────────────────────────────────────────
             *show_normal_footer = [footer_row_ptr,
@@ -409,17 +379,6 @@ int main(int argc, char** argv) {
                 fr->addChild(unmount_btn);
                 fr->addChild(format_btn);
                 fr->addChild(eject_btn);
-            };
-
-            *show_mount_footer = [footer_row_ptr,
-                                  mount_lbl, mount_input, mount_confirm_btn, mount_cancel_btn]() {
-                auto fr = *footer_row_ptr;
-                if (!fr) return;
-                fr->clearChildren();
-                fr->addChild(mount_lbl);
-                fr->addChild(mount_input);
-                fr->addChild(mount_confirm_btn);
-                fr->addChild(mount_cancel_btn);
             };
 
             *show_format_footer = [footer_row_ptr,
