@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include "shared/icons.h"
 
 using namespace fbx::xkit;
 using namespace fbx::shared;
@@ -92,7 +93,7 @@ int main(int argc, char** argv) {
             title_lbl->setColor(Color{0.95f, 0.95f, 0.95f, 1.0f});
             title_lbl->setFlexGrow(1.0f);
 
-            auto refresh_btn = std::make_shared<ButtonWidget>("↻ Refresh",
+            auto refresh_btn = std::make_shared<ButtonWidget>(ICON_REFRESH " Refresh",
                 [refresh_all]() {
                     if (*refresh_all) (*refresh_all)();
                 });
@@ -535,7 +536,7 @@ int main(int argc, char** argv) {
                             name_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
 
                             auto info_lbl = std::make_shared<TextWidget>(
-                                std::string(size_buf) + (is_removable ? "  ⏏" : ""), 11.0f);
+                                std::string(size_buf) + (is_removable ? "  " ICON_EJECT : ""), 11.0f);
                             info_lbl->setColor(Color{0.55f, 0.55f, 0.60f, 1.0f});
 
                             auto model_lbl = std::make_shared<TextWidget>(model, 10.0f);
