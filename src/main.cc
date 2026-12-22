@@ -8,6 +8,7 @@
 //           (Format mode shows inline fs-type / label inputs)
 
 #include "xkit/widget.h"
+#include "xkit/translator.h"
 #include "xkit/application.h"
 #include "xkit/xbus_client.h"
 #include "shared/protocol.h"
@@ -75,7 +76,7 @@ int main(int argc, char** argv) {
 
     auto set_status = [status_lbl_ptr, status_str](const std::string& msg) {
         *status_str = msg;
-        if (*status_lbl_ptr) (*status_lbl_ptr)->setText(msg);
+        if (*status_lbl_ptr) (*status_lbl_ptr)->setText(fbx::xkit::tr(msg));
     };
 
     // ── Build root ────────────────────────────────────────────────────────────
@@ -86,14 +87,14 @@ int main(int argc, char** argv) {
                              /*is_shell=*/false,
         [&](XBusClient& xbus) {
             g_xbus = &xbus;
-            XApplication::setTitle("Disk Manager");
+            XApplication::setTitle(fbx::xkit::tr("Disk Manager"));
 
             // ── Title row ────────────────────────────────────────────────────
-            auto title_lbl = std::make_shared<TextWidget>("Disk Manager", 16.0f);
+            auto title_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Disk Manager"), 16.0f);
             title_lbl->setColor(Color{0.95f, 0.95f, 0.95f, 1.0f});
             title_lbl->setFlexGrow(1.0f);
 
-            auto refresh_btn = std::make_shared<ButtonWidget>(ICON_REFRESH " Refresh",
+            auto refresh_btn = std::make_shared<ButtonWidget>(ICON_REFRESH " " + fbx::xkit::tr("Refresh"),
                 [refresh_all]() {
                     if (*refresh_all) (*refresh_all)();
                 });
@@ -110,7 +111,7 @@ int main(int argc, char** argv) {
             title_row->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
 
             // ── Left panel ───────────────────────────────────────────────────
-            auto disks_hdr = std::make_shared<TextWidget>("DISKS", 11.0f);
+            auto disks_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("DISKS"), 11.0f);
             disks_hdr->setColor(Color{0.50f, 0.55f, 0.65f, 1.0f});
             disks_hdr->setPadding(6.0f);
 
@@ -129,7 +130,7 @@ int main(int argc, char** argv) {
             disk_scroll->setFlexGrow(1.0f);
 
             // ZFS pools section
-            auto pools_hdr = std::make_shared<TextWidget>("ZFS POOLS", 11.0f);
+            auto pools_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("ZFS POOLS"), 11.0f);
             pools_hdr->setColor(Color{0.50f, 0.65f, 0.55f, 1.0f});
             pools_hdr->setPadding(6.0f);
 
@@ -157,7 +158,7 @@ int main(int argc, char** argv) {
             left_panel->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
 
             // ── Right panel ──────────────────────────────────────────────────
-            auto section_hdr = std::make_shared<TextWidget>("Select a disk", 13.0f);
+            auto section_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("Select a disk"), 13.0f);
             section_hdr->setColor(Color{0.70f, 0.75f, 0.90f, 1.0f});
             section_hdr->setPadding(8.0f);
             section_hdr->setFlexGrow(1.0f);
@@ -194,18 +195,18 @@ int main(int argc, char** argv) {
             main_row->setFlexGrow(1.0f);
 
             // ── Footer: normal mode ──────────────────────────────────────────
-            auto status_lbl = std::make_shared<TextWidget>("Ready", 12.0f);
+            auto status_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Ready"), 12.0f);
             status_lbl->setColor(Color{0.60f, 0.60f, 0.60f, 1.0f});
             status_lbl->setFlexGrow(1.0f);
             *status_lbl_ptr = status_lbl;
 
             // It's mounted in /media under its own name: the desktop picks the place.
-            auto mount_btn = std::make_shared<ButtonWidget>("Mount",
+            auto mount_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Mount"),
                 [selected_partition, selected_mounted, set_status, refresh_partitions]() {
-                    if (selected_partition->empty()) { set_status("Select a partition to mount."); return; }
-                    if (*selected_mounted) { set_status("It is mounted already."); return; }
+                    if (selected_partition->empty()) { set_status(fbx::xkit::tr("Select a partition to mount.")); return; }
+                    if (*selected_mounted) { set_status(fbx::xkit::tr("It is mounted already.")); return; }
                     if (!g_xbus) return;
-                    set_status("Mounting…");
+                    set_status(fbx::xkit::tr("Mounting…"));
                     DiskMountRequest req{};
                     std::strncpy(req.device_, selected_partition->c_str(), sizeof(req.device_) - 1);
                     g_xbus->Call("com.freebsdx.Disk",
@@ -223,15 +224,15 @@ int main(int argc, char** argv) {
             mount_btn->setFixedSize(72.0f, 28.0f);
             mount_btn->setBackgroundColor(Color{0.20f, 0.35f, 0.22f, 1.0f});
 
-            auto unmount_btn = std::make_shared<ButtonWidget>("Unmount",
+            auto unmount_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Unmount"),
                 [selected_partition, selected_mounted, set_status, show_normal_footer,
                  refresh_partitions]() {
                     if (selected_partition->empty()) {
-                        set_status("Select a partition to unmount.");
+                        set_status(fbx::xkit::tr("Select a partition to unmount."));
                         return;
                     }
                     if (!*selected_mounted) {
-                        set_status("Partition is not mounted.");
+                        set_status(fbx::xkit::tr("Partition is not mounted."));
                         return;
                     }
                     if (!g_xbus) return;
@@ -244,7 +245,7 @@ int main(int argc, char** argv) {
                             DiskStatusResponse resp{};
                             std::memcpy(&resp, r.payload_, sizeof(resp));
                             resp.message_[sizeof(resp.message_)-1] = '\0';
-                            set_status(resp.success_ ? "Unmounted." : std::string("Error: ") + resp.message_);
+                            set_status(resp.success_ ? "Unmounted." : fbx::xkit::trf("Error: {0}", {resp.message_}));
                             if (*refresh_partitions) (*refresh_partitions)();
                         });
                 });
@@ -252,28 +253,28 @@ int main(int argc, char** argv) {
             unmount_btn->setFixedSize(80.0f, 28.0f);
             unmount_btn->setBackgroundColor(Color{0.30f, 0.20f, 0.10f, 1.0f});
 
-            auto format_lbl = std::make_shared<TextWidget>("Format:", 12.0f);
+            auto format_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Format:"), 12.0f);
             format_lbl->setColor(Color{0.85f, 0.55f, 0.55f, 1.0f});
-            auto format_btn = std::make_shared<ButtonWidget>("Format…",
+            auto format_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Format…"),
                 [show_format_footer, selected_partition, selected_mounted, set_status, format_lbl]() {
-                    if (selected_partition->empty()) { set_status("Select a partition to format."); return; }
-                    if (*selected_mounted) { set_status("Unmount it first."); return; }
-                    format_lbl->setText("Erase everything on " + *selected_partition + "?");
+                    if (selected_partition->empty()) { set_status(fbx::xkit::tr("Select a partition to format.")); return; }
+                    if (*selected_mounted) { set_status(fbx::xkit::tr("Unmount it first.")); return; }
+                    format_lbl->setText(fbx::xkit::trf("Erase everything on {0}?", {*selected_partition}));
                     if (*show_format_footer) (*show_format_footer)();
                 });
             format_btn->setFontSize(12.0f);
             format_btn->setFixedSize(80.0f, 28.0f);
             format_btn->setBackgroundColor(Color{0.35f, 0.18f, 0.18f, 1.0f});
 
-            auto eject_btn = std::make_shared<ButtonWidget>("Eject",
+            auto eject_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Eject"),
                 [selected_disk, selected_removable, set_status, show_normal_footer,
                  refresh_all]() {
                     if (selected_disk->empty()) {
-                        set_status("Select a disk to eject.");
+                        set_status(fbx::xkit::tr("Select a disk to eject."));
                         return;
                     }
                     if (!*selected_removable) {
-                        set_status("Only removable disks can be ejected.");
+                        set_status(fbx::xkit::tr("Only removable disks can be ejected."));
                         return;
                     }
                     if (!g_xbus) return;
@@ -286,7 +287,7 @@ int main(int argc, char** argv) {
                             DiskStatusResponse resp{};
                             std::memcpy(&resp, r.payload_, sizeof(resp));
                             resp.message_[sizeof(resp.message_)-1] = '\0';
-                            set_status(resp.success_ ? "Ejected." : std::string("Error: ") + resp.message_);
+                            set_status(resp.success_ ? "Ejected." : fbx::xkit::trf("Error: {0}", {resp.message_}));
                             if (*refresh_all) (*refresh_all)();
                         });
                 });
@@ -306,12 +307,12 @@ int main(int argc, char** argv) {
 
             // ── Mount footer ─────────────────────────────────────────────────
             auto label_input = std::make_shared<TextInputWidget>("");
-            label_input->setPlaceholder("Label (optional)");
+            label_input->setPlaceholder(fbx::xkit::tr("Label (optional)"));
             label_input->setFlexGrow(1.0f);
             label_input->setFixedSize(0.0f, 28.0f);
             *label_input_ptr = label_input;
 
-            auto fs_ufs_btn = std::make_shared<ButtonWidget>("UFS",
+            auto fs_ufs_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("UFS"),
                 [format_fs, fs_ufs_btn_ptr, fs_fat_btn_ptr]() {
                     *format_fs = "ufs";
                     if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(Color{0.25f, 0.40f, 0.60f, 1.0f});
@@ -322,7 +323,7 @@ int main(int argc, char** argv) {
             fs_ufs_btn->setBackgroundColor(Color{0.25f, 0.40f, 0.60f, 1.0f}); // selected by default
             *fs_ufs_btn_ptr = fs_ufs_btn;
 
-            auto fs_fat_btn = std::make_shared<ButtonWidget>("FAT32",
+            auto fs_fat_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("FAT32"),
                 [format_fs, fs_ufs_btn_ptr, fs_fat_btn_ptr]() {
                     *format_fs = "fat32";
                     if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(Color{0.25f, 0.40f, 0.60f, 1.0f});
@@ -333,11 +334,11 @@ int main(int argc, char** argv) {
             fs_fat_btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
             *fs_fat_btn_ptr = fs_fat_btn;
 
-            auto format_confirm_btn = std::make_shared<ButtonWidget>("Erase",
+            auto format_confirm_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Erase"),
                 [selected_partition, format_fs, label_input_ptr, set_status,
                  show_normal_footer, refresh_partitions]() {
                     if (selected_partition->empty()) {
-                        set_status("Select a partition to format.");
+                        set_status(fbx::xkit::tr("Select a partition to format."));
                         if (*show_normal_footer) (*show_normal_footer)();
                         return;
                     }
@@ -354,7 +355,7 @@ int main(int argc, char** argv) {
                             DiskStatusResponse resp{};
                             std::memcpy(&resp, r.payload_, sizeof(resp));
                             resp.message_[sizeof(resp.message_)-1] = '\0';
-                            set_status(resp.success_ ? "Format complete." : std::string("Error: ") + resp.message_);
+                            set_status(resp.success_ ? "Format complete." : fbx::xkit::trf("Error: {0}", {resp.message_}));
                             if (*refresh_partitions) (*refresh_partitions)();
                         });
                     if (*show_normal_footer) (*show_normal_footer)();
@@ -363,7 +364,7 @@ int main(int argc, char** argv) {
             format_confirm_btn->setFixedSize(72.0f, 28.0f);
             format_confirm_btn->setBackgroundColor(Color{0.55f, 0.18f, 0.18f, 1.0f});
 
-            auto format_cancel_btn = std::make_shared<ButtonWidget>("Cancel",
+            auto format_cancel_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Cancel"),
                 [show_normal_footer]() {
                     if (*show_normal_footer) (*show_normal_footer)();
                 });
@@ -449,9 +450,9 @@ int main(int argc, char** argv) {
                             col->clearChildren();
 
                             std::vector<TableColumn> columns{
-                                {"Device", 130.0f}, {"FS", 70.0f},
-                                {"Size", 84.0f, CellAlign::Right}, {"Used", 60.0f, CellAlign::Right},
-                                {"Mount point", 170.0f, CellAlign::Left, 2.0f}, {"Label", 110.0f, CellAlign::Left, 1.0f}};
+                                {fbx::xkit::tr("Device"), 130.0f}, {"FS", 70.0f},
+                                {fbx::xkit::tr("Size"), 84.0f, CellAlign::Right}, {fbx::xkit::tr("Used"), 60.0f, CellAlign::Right},
+                                {fbx::xkit::tr("Mount point"), 170.0f, CellAlign::Left, 2.0f}, {fbx::xkit::tr("Label"), 110.0f, CellAlign::Left, 1.0f}};
                             std::vector<std::vector<std::string>> rows;
                             rows.reserve(parts->size());
                             for (const PartitionInfo& pi : *parts) {
@@ -484,7 +485,7 @@ int main(int argc, char** argv) {
 
                 // Update section header
                 if (*section_hdr_ptr)
-                    (*section_hdr_ptr)->setText("Partitions — " + disk_name);
+                    (*section_hdr_ptr)->setText(fbx::xkit::trf("Partitions — {0}", {disk_name}));
             };
 
             // ── refresh_all lambda ────────────────────────────────────────────
@@ -655,7 +656,7 @@ int main(int argc, char** argv) {
                 if (!selected_disk->empty() && *refresh_partitions)
                     (*refresh_partitions)();
 
-                set_status("Refreshed.");
+                set_status(fbx::xkit::tr("Refreshed."));
             };
 
             // ── Initial load ──────────────────────────────────────────────────
