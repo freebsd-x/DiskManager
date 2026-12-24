@@ -81,7 +81,7 @@ int main(int argc, char** argv) {
 
     // ── Build root ────────────────────────────────────────────────────────────
     auto root_col = std::make_shared<FlexColumn>(std::vector<std::shared_ptr<Widget>>{});
-    root_col->setBackgroundColor(Color{0.10f, 0.10f, 0.10f, 1.0f});
+    root_col->setBackgroundColor(ThemeRole::Background);
 
     return XApplication::Run(root_col, "/tmp/freebsdx.sock", /*sandboxed=*/false,
                              /*is_shell=*/false,
@@ -90,17 +90,17 @@ int main(int argc, char** argv) {
             XApplication::setTitle(fbx::xkit::tr("Disk Manager"));
 
             // ── Title row ────────────────────────────────────────────────────
-            auto title_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Disk Manager"), 16.0f);
-            title_lbl->setColor(Color{0.95f, 0.95f, 0.95f, 1.0f});
+            auto title_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Disk Manager"), textSize(TextRole::Subtitle));
+            title_lbl->setColor(ThemeRole::Text);
             title_lbl->setFlexGrow(1.0f);
 
             auto refresh_btn = std::make_shared<ButtonWidget>(ICON_REFRESH " " + fbx::xkit::tr("Refresh"),
                 [refresh_all]() {
                     if (*refresh_all) (*refresh_all)();
                 });
-            refresh_btn->setFontSize(12.0f);
+            refresh_btn->setFontSize(textSize(TextRole::Body));
             refresh_btn->setFixedSize(80.0f, 28.0f);
-            refresh_btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+            refresh_btn->setBackgroundColor(ThemeRole::SurfaceRaised);
 
             auto title_row = std::make_shared<FlexRow>(
                 std::vector<std::shared_ptr<Widget>>{ title_lbl, refresh_btn });
@@ -108,18 +108,18 @@ int main(int argc, char** argv) {
             title_row->setFixedSize(0.0f, 44.0f);
             title_row->setPadding(10.0f);
             title_row->setGap(8.0f);
-            title_row->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            title_row->setBackgroundColor(ThemeRole::Surface);
 
             // ── Left panel ───────────────────────────────────────────────────
-            auto disks_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("DISKS"), 11.0f);
-            disks_hdr->setColor(Color{0.50f, 0.55f, 0.65f, 1.0f});
+            auto disks_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("DISKS"), textSize(TextRole::Caption));
+            disks_hdr->setColor(ThemeRole::TextSecondary);
             disks_hdr->setPadding(6.0f);
 
             auto disks_hdr_row = std::make_shared<FlexRow>(
                 std::vector<std::shared_ptr<Widget>>{ disks_hdr });
             disks_hdr_row->setFixedSize(0.0f, 28.0f);
             disks_hdr_row->setCrossAxisAlignment(CrossAxisAlignment::Center);
-            disks_hdr_row->setBackgroundColor(Color{0.14f, 0.14f, 0.16f, 1.0f});
+            disks_hdr_row->setBackgroundColor(ThemeRole::Surface);
 
             auto disk_col = std::make_shared<FlexColumn>(std::vector<std::shared_ptr<Widget>>{});
             disk_col->setGap(1.0f);
@@ -130,15 +130,15 @@ int main(int argc, char** argv) {
             disk_scroll->setFlexGrow(1.0f);
 
             // ZFS pools section
-            auto pools_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("ZFS POOLS"), 11.0f);
-            pools_hdr->setColor(Color{0.50f, 0.65f, 0.55f, 1.0f});
+            auto pools_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("ZFS POOLS"), textSize(TextRole::Caption));
+            pools_hdr->setColor(ThemeRole::TextSecondary);
             pools_hdr->setPadding(6.0f);
 
             auto pools_hdr_row = std::make_shared<FlexRow>(
                 std::vector<std::shared_ptr<Widget>>{ pools_hdr });
             pools_hdr_row->setFixedSize(0.0f, 28.0f);
             pools_hdr_row->setCrossAxisAlignment(CrossAxisAlignment::Center);
-            pools_hdr_row->setBackgroundColor(Color{0.14f, 0.14f, 0.16f, 1.0f});
+            pools_hdr_row->setBackgroundColor(ThemeRole::Surface);
 
             auto pool_col = std::make_shared<FlexColumn>(std::vector<std::shared_ptr<Widget>>{});
             pool_col->setGap(1.0f);
@@ -155,11 +155,11 @@ int main(int argc, char** argv) {
                     pools_hdr_row, pool_scroll });
             left_panel->setFixedSize(250.0f, 0.0f);
             left_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
-            left_panel->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            left_panel->setBackgroundColor(ThemeRole::Surface);
 
             // ── Right panel ──────────────────────────────────────────────────
-            auto section_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("Select a disk"), 13.0f);
-            section_hdr->setColor(Color{0.70f, 0.75f, 0.90f, 1.0f});
+            auto section_hdr = std::make_shared<TextWidget>(fbx::xkit::tr("Select a disk"), textSize(TextRole::Body));
+            section_hdr->setColor(ThemeRole::TextSecondary);
             section_hdr->setPadding(8.0f);
             section_hdr->setFlexGrow(1.0f);
             *section_hdr_ptr = section_hdr;
@@ -168,7 +168,7 @@ int main(int argc, char** argv) {
                 std::vector<std::shared_ptr<Widget>>{ section_hdr });
             section_hdr_row->setFixedSize(0.0f, 36.0f);
             section_hdr_row->setCrossAxisAlignment(CrossAxisAlignment::Center);
-            section_hdr_row->setBackgroundColor(Color{0.14f, 0.14f, 0.17f, 1.0f});
+            section_hdr_row->setBackgroundColor(ThemeRole::Surface);
 
             // Partitions render through a TableWidget (its own header); the
             // partition list column just hosts that table.
@@ -184,7 +184,7 @@ int main(int argc, char** argv) {
                     section_hdr_row, part_scroll });
             right_panel->setFlexGrow(1.0f);
             right_panel->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
-            right_panel->setBackgroundColor(Color{0.10f, 0.10f, 0.12f, 1.0f});
+            right_panel->setBackgroundColor(ThemeRole::Background);
 
             // ── Main content row ─────────────────────────────────────────────
             auto main_row = std::make_shared<FlexRow>(
@@ -195,8 +195,8 @@ int main(int argc, char** argv) {
             main_row->setFlexGrow(1.0f);
 
             // ── Footer: normal mode ──────────────────────────────────────────
-            auto status_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Ready"), 12.0f);
-            status_lbl->setColor(Color{0.60f, 0.60f, 0.60f, 1.0f});
+            auto status_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Ready"), textSize(TextRole::Body));
+            status_lbl->setColor(ThemeRole::TextSecondary);
             status_lbl->setFlexGrow(1.0f);
             *status_lbl_ptr = status_lbl;
 
@@ -220,9 +220,9 @@ int main(int argc, char** argv) {
                             if (*refresh_partitions) (*refresh_partitions)();
                         });
                 });
-            mount_btn->setFontSize(12.0f);
+            mount_btn->setFontSize(textSize(TextRole::Body));
             mount_btn->setFixedSize(72.0f, 28.0f);
-            mount_btn->setBackgroundColor(Color{0.20f, 0.35f, 0.22f, 1.0f});
+            mount_btn->setBackgroundColor(ThemeRole::AccentFill);
 
             auto unmount_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Unmount"),
                 [selected_partition, selected_mounted, set_status, show_normal_footer,
@@ -249,12 +249,12 @@ int main(int argc, char** argv) {
                             if (*refresh_partitions) (*refresh_partitions)();
                         });
                 });
-            unmount_btn->setFontSize(12.0f);
+            unmount_btn->setFontSize(textSize(TextRole::Body));
             unmount_btn->setFixedSize(80.0f, 28.0f);
-            unmount_btn->setBackgroundColor(Color{0.30f, 0.20f, 0.10f, 1.0f});
+            unmount_btn->setBackgroundColor(ThemeRole::SurfaceRaised);
 
-            auto format_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Format:"), 12.0f);
-            format_lbl->setColor(Color{0.85f, 0.55f, 0.55f, 1.0f});
+            auto format_lbl = std::make_shared<TextWidget>(fbx::xkit::tr("Format:"), textSize(TextRole::Body));
+            format_lbl->setColor(ThemeRole::Danger);
             auto format_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Format…"),
                 [show_format_footer, selected_partition, selected_mounted, set_status, format_lbl]() {
                     if (selected_partition->empty()) { set_status(fbx::xkit::tr("Select a partition to format.")); return; }
@@ -262,9 +262,9 @@ int main(int argc, char** argv) {
                     format_lbl->setText(fbx::xkit::trf("Erase everything on {0}?", {*selected_partition}));
                     if (*show_format_footer) (*show_format_footer)();
                 });
-            format_btn->setFontSize(12.0f);
+            format_btn->setFontSize(textSize(TextRole::Body));
             format_btn->setFixedSize(80.0f, 28.0f);
-            format_btn->setBackgroundColor(Color{0.35f, 0.18f, 0.18f, 1.0f});
+            format_btn->setBackgroundColor(ThemeRole::DangerFill);
 
             auto eject_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Eject"),
                 [selected_disk, selected_removable, set_status, show_normal_footer,
@@ -291,9 +291,9 @@ int main(int argc, char** argv) {
                             if (*refresh_all) (*refresh_all)();
                         });
                 });
-            eject_btn->setFontSize(12.0f);
+            eject_btn->setFontSize(textSize(TextRole::Body));
             eject_btn->setFixedSize(72.0f, 28.0f);
-            eject_btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+            eject_btn->setBackgroundColor(ThemeRole::SurfaceRaised);
 
             auto footer_row = std::make_shared<FlexRow>(
                 std::vector<std::shared_ptr<Widget>>{
@@ -302,7 +302,7 @@ int main(int argc, char** argv) {
             footer_row->setFixedSize(0.0f, 44.0f);
             footer_row->setPadding(8.0f);
             footer_row->setGap(8.0f);
-            footer_row->setBackgroundColor(Color{0.12f, 0.12f, 0.14f, 1.0f});
+            footer_row->setBackgroundColor(ThemeRole::Surface);
             *footer_row_ptr = footer_row;
 
             // ── Mount footer ─────────────────────────────────────────────────
@@ -310,28 +310,31 @@ int main(int argc, char** argv) {
             label_input->setPlaceholder(fbx::xkit::tr("Label (optional)"));
             label_input->setFlexGrow(1.0f);
             label_input->setFixedSize(0.0f, 28.0f);
+            label_input->setPadding(8.0f);
+            label_input->setBorderRadius(radius::control);
+            label_input->setBackgroundColor(ThemeRole::Background);   // a field, set into the footer
             *label_input_ptr = label_input;
 
             auto fs_ufs_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("UFS"),
                 [format_fs, fs_ufs_btn_ptr, fs_fat_btn_ptr]() {
                     *format_fs = "ufs";
-                    if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(Color{0.25f, 0.40f, 0.60f, 1.0f});
-                    if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+                    if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(ThemeRole::AccentFill);
+                    if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);
                 });
-            fs_ufs_btn->setFontSize(12.0f);
+            fs_ufs_btn->setFontSize(textSize(TextRole::Body));
             fs_ufs_btn->setFixedSize(50.0f, 28.0f);
-            fs_ufs_btn->setBackgroundColor(Color{0.25f, 0.40f, 0.60f, 1.0f}); // selected by default
+            fs_ufs_btn->setBackgroundColor(ThemeRole::AccentFill); // selected by default
             *fs_ufs_btn_ptr = fs_ufs_btn;
 
             auto fs_fat_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("FAT32"),
                 [format_fs, fs_ufs_btn_ptr, fs_fat_btn_ptr]() {
                     *format_fs = "fat32";
-                    if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(Color{0.25f, 0.40f, 0.60f, 1.0f});
-                    if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+                    if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(ThemeRole::AccentFill);
+                    if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);
                 });
-            fs_fat_btn->setFontSize(12.0f);
+            fs_fat_btn->setFontSize(textSize(TextRole::Body));
             fs_fat_btn->setFixedSize(58.0f, 28.0f);
-            fs_fat_btn->setBackgroundColor(Color{0.22f, 0.22f, 0.25f, 1.0f});
+            fs_fat_btn->setBackgroundColor(ThemeRole::SurfaceRaised);
             *fs_fat_btn_ptr = fs_fat_btn;
 
             auto format_confirm_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Erase"),
@@ -360,17 +363,17 @@ int main(int argc, char** argv) {
                         });
                     if (*show_normal_footer) (*show_normal_footer)();
                 });
-            format_confirm_btn->setFontSize(12.0f);
+            format_confirm_btn->setFontSize(textSize(TextRole::Body));
             format_confirm_btn->setFixedSize(72.0f, 28.0f);
-            format_confirm_btn->setBackgroundColor(Color{0.55f, 0.18f, 0.18f, 1.0f});
+            format_confirm_btn->setBackgroundColor(ThemeRole::DangerFill);
 
             auto format_cancel_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Cancel"),
                 [show_normal_footer]() {
                     if (*show_normal_footer) (*show_normal_footer)();
                 });
-            format_cancel_btn->setFontSize(12.0f);
+            format_cancel_btn->setFontSize(textSize(TextRole::Body));
             format_cancel_btn->setFixedSize(72.0f, 28.0f);
-            format_cancel_btn->setBackgroundColor(Color{0.25f, 0.25f, 0.28f, 1.0f});
+            format_cancel_btn->setBackgroundColor(ThemeRole::SurfaceRaised);
 
 
             // ── Footer mode switchers ─────────────────────────────────────────
@@ -533,15 +536,15 @@ int main(int argc, char** argv) {
                             std::string line = dname + "  " + size_buf;
                             if (!model.empty()) line += "  " + model;
 
-                            auto name_lbl = std::make_shared<TextWidget>(dname, 13.0f);
-                            name_lbl->setColor(Color{0.92f, 0.92f, 0.95f, 1.0f});
+                            auto name_lbl = std::make_shared<TextWidget>(dname, textSize(TextRole::Body));
+                            name_lbl->setColor(ThemeRole::Text);
 
                             auto info_lbl = std::make_shared<TextWidget>(
-                                std::string(size_buf) + (is_removable ? "  " ICON_EJECT : ""), 11.0f);
-                            info_lbl->setColor(Color{0.55f, 0.55f, 0.60f, 1.0f});
+                                std::string(size_buf) + (is_removable ? "  " ICON_EJECT : ""), textSize(TextRole::Caption));
+                            info_lbl->setColor(ThemeRole::TextSecondary);
 
-                            auto model_lbl = std::make_shared<TextWidget>(model, 10.0f);
-                            model_lbl->setColor(Color{0.45f, 0.45f, 0.50f, 1.0f});
+                            auto model_lbl = std::make_shared<TextWidget>(model, textSize(TextRole::Caption));
+                            model_lbl->setColor(ThemeRole::TextSecondary);
 
                             auto entry_col = std::make_shared<FlexColumn>(
                                 std::vector<std::shared_ptr<Widget>>{ name_lbl, info_lbl, model_lbl,
@@ -575,8 +578,8 @@ int main(int argc, char** argv) {
                                                 if (top) {
                                                     bool sel = (top->getText() == dname);
                                                     btn->setBackgroundColor(
-                                                        sel ? Color{0.18f, 0.30f, 0.48f, 1.0f}
-                                                            : Color{0.13f, 0.13f, 0.15f, 1.0f});
+                                                        sel ? ThemeRole::AccentSubtle
+                                                            : ThemeRole::Surface);
                                                 }
                                             }
                                         }
@@ -585,8 +588,8 @@ int main(int argc, char** argv) {
                             entry_btn->setPadding(8.0f);
                             entry_btn->setFixedSize(0.0f, 56.0f);
                             entry_btn->setBackgroundColor(
-                                is_sel ? Color{0.18f, 0.30f, 0.48f, 1.0f}
-                                       : Color{0.13f, 0.13f, 0.15f, 1.0f});
+                                is_sel ? ThemeRole::AccentSubtle
+                                       : ThemeRole::Surface);
                             dc2->addChild(entry_btn);
 
                             if (pg.has_more_) {
@@ -619,22 +622,20 @@ int main(int argc, char** argv) {
 
                             std::string zname  = z.name_;
                             std::string health = z.health_;
-                            Color hcol = (health == "ONLINE")
-                                ? Color{0.35f, 0.75f, 0.45f, 1.0f}
-                                : Color{0.85f, 0.55f, 0.20f, 1.0f};
+                            const ThemeRole hcol = health == "ONLINE" ? ThemeRole::Success : ThemeRole::Warning;
 
-                            auto n_lbl = std::make_shared<TextWidget>(zname, 12.0f);
-                            n_lbl->setColor(Color{0.88f, 0.88f, 0.88f, 1.0f});
+                            auto n_lbl = std::make_shared<TextWidget>(zname, textSize(TextRole::Body));
+                            n_lbl->setColor(ThemeRole::Text);
                             n_lbl->setFlexGrow(1.0f);
 
-                            auto h_lbl = std::make_shared<TextWidget>(health, 11.0f);
+                            auto h_lbl = std::make_shared<TextWidget>(health, textSize(TextRole::Caption));
                             h_lbl->setColor(hcol);
 
                             char sz_buf[24];
                             std::snprintf(sz_buf, sizeof(sz_buf), "%s",
                                 fmtBytes(z.size_bytes_).c_str());
-                            auto s_lbl = std::make_shared<TextWidget>(sz_buf, 11.0f);
-                            s_lbl->setColor(Color{0.55f, 0.55f, 0.60f, 1.0f});
+                            auto s_lbl = std::make_shared<TextWidget>(sz_buf, textSize(TextRole::Caption));
+                            s_lbl->setColor(ThemeRole::TextSecondary);
 
                             auto pool_row = std::make_shared<FlexRow>(
                                 std::vector<std::shared_ptr<Widget>>{ n_lbl, s_lbl, h_lbl });
@@ -642,7 +643,7 @@ int main(int argc, char** argv) {
                             pool_row->setFixedSize(0.0f, 28.0f);
                             pool_row->setPadding(6.0f);
                             pool_row->setGap(6.0f);
-                            pool_row->setBackgroundColor(Color{0.13f, 0.13f, 0.15f, 1.0f});
+                            pool_row->setBackgroundColor(ThemeRole::Surface);
                             pc2->addChild(pool_row);
 
                             if (pg.has_more_) {
