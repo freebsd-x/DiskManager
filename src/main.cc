@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
     auto selected_mounted   = std::make_shared<bool>(false);
     auto selected_removable = std::make_shared<bool>(false);
     auto status_str         = std::make_shared<std::string>("");
-    auto format_fs          = std::make_shared<std::string>("ufs");  // "ufs" or "fat32"
+    auto format_fs          = std::make_shared<std::string>("ufs");  // "ufs", "fat32" or "xtfs"
 
     // Widget pointers populated inside Run
     auto disk_col_ptr     = std::make_shared<std::shared_ptr<FlexColumn>>();
@@ -63,8 +63,7 @@ int main(int argc, char** argv) {
     auto status_lbl_ptr   = std::make_shared<std::shared_ptr<TextWidget>>();
     auto footer_row_ptr   = std::make_shared<std::shared_ptr<FlexRow>>();
     auto label_input_ptr  = std::make_shared<std::shared_ptr<TextInputWidget>>();
-    auto fs_ufs_btn_ptr   = std::make_shared<std::shared_ptr<ButtonWidget>>();
-    auto fs_fat_btn_ptr   = std::make_shared<std::shared_ptr<ButtonWidget>>();
+    auto fs_btns          = std::make_shared<std::vector<std::pair<std::string, std::shared_ptr<ButtonWidget>>>>();
 
     // Deferred lambdas
     auto refresh_all         = std::make_shared<std::function<void()>>();
@@ -315,27 +314,22 @@ int main(int argc, char** argv) {
             label_input->setBackgroundColor(ThemeRole::Background);   // a field, set into the footer
             *label_input_ptr = label_input;
 
-            auto fs_ufs_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("UFS"),
-                [format_fs, fs_ufs_btn_ptr, fs_fat_btn_ptr]() {
-                    *format_fs = "ufs";
-                    if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(ThemeRole::AccentFill);
-                    if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);
+            // The kinds there are, one of them chosen.
+            const auto fs_btn = [format_fs, fs_btns](const std::string& fs, const std::string& name, float width) {
+                auto b = std::make_shared<ButtonWidget>(name, [format_fs, fs_btns, fs]() {
+                    *format_fs = fs;
+                    for (const auto& [kind, other] : *fs_btns)
+                        other->setBackgroundColor(kind == fs ? ThemeRole::AccentFill : ThemeRole::SurfaceRaised);
                 });
-            fs_ufs_btn->setFontSize(textSize(TextRole::Body));
-            fs_ufs_btn->setFixedSize(50.0f, 28.0f);
-            fs_ufs_btn->setBackgroundColor(ThemeRole::AccentFill); // selected by default
-            *fs_ufs_btn_ptr = fs_ufs_btn;
-
-            auto fs_fat_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("FAT32"),
-                [format_fs, fs_ufs_btn_ptr, fs_fat_btn_ptr]() {
-                    *format_fs = "fat32";
-                    if (*fs_fat_btn_ptr) (*fs_fat_btn_ptr)->setBackgroundColor(ThemeRole::AccentFill);
-                    if (*fs_ufs_btn_ptr) (*fs_ufs_btn_ptr)->setBackgroundColor(ThemeRole::SurfaceRaised);
-                });
-            fs_fat_btn->setFontSize(textSize(TextRole::Body));
-            fs_fat_btn->setFixedSize(58.0f, 28.0f);
-            fs_fat_btn->setBackgroundColor(ThemeRole::SurfaceRaised);
-            *fs_fat_btn_ptr = fs_fat_btn;
+                b->setFontSize(textSize(TextRole::Body));
+                b->setFixedSize(width, 28.0f);
+                b->setBackgroundColor(*format_fs == fs ? ThemeRole::AccentFill : ThemeRole::SurfaceRaised);
+                fs_btns->emplace_back(fs, b);
+                return b;
+            };
+            auto fs_ufs_btn = fs_btn("ufs", fbx::xkit::tr("UFS"), 50.0f);
+            auto fs_fat_btn = fs_btn("fat32", fbx::xkit::tr("FAT32"), 58.0f);
+            auto fs_xtfs_btn = fs_btn("xtfs", fbx::xkit::tr("XTFS"), 58.0f);
 
             auto format_confirm_btn = std::make_shared<ButtonWidget>(fbx::xkit::tr("Erase"),
                 [selected_partition, format_fs, label_input_ptr, set_status,
@@ -391,7 +385,7 @@ int main(int argc, char** argv) {
             };
 
             *show_format_footer = [footer_row_ptr,
-                                   format_lbl, fs_ufs_btn, fs_fat_btn,
+                                   format_lbl, fs_ufs_btn, fs_fat_btn, fs_xtfs_btn,
                                    label_input, format_confirm_btn, format_cancel_btn]() {
                 auto fr = *footer_row_ptr;
                 if (!fr) return;
@@ -399,6 +393,7 @@ int main(int argc, char** argv) {
                 fr->addChild(format_lbl);
                 fr->addChild(fs_ufs_btn);
                 fr->addChild(fs_fat_btn);
+                fr->addChild(fs_xtfs_btn);
                 fr->addChild(label_input);
                 fr->addChild(format_confirm_btn);
                 fr->addChild(format_cancel_btn);
