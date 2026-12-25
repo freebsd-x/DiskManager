@@ -14,6 +14,7 @@
 #include "shared/protocol.h"
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <mutex>
 #include <thread>
@@ -94,8 +95,9 @@ int main(int argc, char** argv) {
             title_lbl->setFlexGrow(1.0f);
 
             auto refresh_btn = std::make_shared<ButtonWidget>(ICON_REFRESH " " + fbx::xkit::tr("Refresh"),
-                [refresh_all]() {
+                [refresh_all, set_status]() {
                     if (*refresh_all) (*refresh_all)();
+                    set_status(fbx::xkit::tr("Refreshed."));
                 });
             refresh_btn->setFontSize(textSize(TextRole::Body));
             refresh_btn->setFixedSize(80.0f, 28.0f);
@@ -407,14 +409,16 @@ int main(int argc, char** argv) {
             root_col->addChild(footer_row);
 
             // ── refresh_partitions lambda ─────────────────────────────────────
+            // (A later refresh takes over from one still being answered: `turn`.)
+            auto part_turn = std::make_shared<uint32_t>(0), disk_turn = std::make_shared<uint32_t>(0),
+                 pool_turn = std::make_shared<uint32_t>(0);
             *refresh_partitions = [selected_disk, selected_partition, selected_mounted,
-                                   section_hdr_ptr, part_col_ptr, set_status]() {
+                                   section_hdr_ptr, part_col_ptr, part_turn]() {
                 if (selected_disk->empty()) return;
                 if (!g_xbus) return;
 
-                auto col = *part_col_ptr;
-                if (!col) return;
-                col->clearChildren();
+                if (!*part_col_ptr) return;
+                const uint32_t turn = ++*part_turn;
 
                 // Request partition list (up to 32 pages of 1 each)
                 auto disk_name = *selected_disk;
@@ -422,7 +426,7 @@ int main(int argc, char** argv) {
 
                 auto fetch_page = std::make_shared<std::function<void(uint32_t)>>();
                 *fetch_page = [disk_name, part_col_ptr, selected_partition,
-                               selected_mounted, parts, fetch_page](uint32_t page) {
+                               selected_mounted, parts, fetch_page, part_turn, turn](uint32_t page) {
                     DiskPartitionsRequest req{};
                     std::strncpy(req.disk_, disk_name.c_str(), sizeof(req.disk_) - 1);
                     req.page_ = page;
@@ -430,7 +434,8 @@ int main(int argc, char** argv) {
                         static_cast<uint32_t>(DiskOpcode::ListPartitions),
                         {reinterpret_cast<const uint8_t*>(&req), sizeof(req)},
                         [part_col_ptr, selected_partition, selected_mounted,
-                         parts, fetch_page, page](const XBusMessage& r) {
+                         parts, fetch_page, page, part_turn, turn](const XBusMessage& r) {
+                            if (turn != *part_turn) return;
                             if (r.opcode_ != static_cast<uint32_t>(DiskOpcode::ListPartitions)) return;
                             PartitionListPage pg{};
                             std::memcpy(&pg, r.payload_, sizeof(pg));
@@ -439,7 +444,7 @@ int main(int argc, char** argv) {
                             p.fs_type_[sizeof(p.fs_type_)-1]='\0';
                             p.mount_point_[sizeof(p.mount_point_)-1]='\0';
                             p.label_[sizeof(p.label_)-1]='\0';
-                            parts->push_back(p);
+                            if (p.name_[0]) parts->push_back(p);   // (none at all: a page without one)
                             if (pg.has_more_) { if (*fetch_page) (*fetch_page)(page + 1); return; }
 
                             // Last page — render the whole partition set as one TableWidget.
@@ -473,9 +478,17 @@ int main(int argc, char** argv) {
                                     *selected_mounted   = pi.is_mounted_ != 0;
                                 });
                             table->setSortable(false);
-                            for (size_t i = 0; i < parts->size(); ++i)
+                            // The one selected stays so, with what it is now: mounted or not. One
+                            // that's alone is meant without a click.
+                            if (selected_partition->empty() && parts->size() == 1) *selected_partition = (*parts)[0].name_;
+                            bool there = false;
+                            for (size_t i = 0; i < parts->size() && !there; ++i)
                                 if ((*parts)[i].name_ == *selected_partition) {
-                                    table->setSelectedRow(static_cast<int>(i)); break; }
+                                    there = true;
+                                    *selected_mounted = (*parts)[i].is_mounted_ != 0;
+                                    table->setSelectedRow(static_cast<int>(i));
+                                }
+                            if (!there) { *selected_partition = ""; *selected_mounted = false; }
                             col->addChild(table);
                         });
                 };
@@ -487,31 +500,33 @@ int main(int argc, char** argv) {
             };
 
             // ── refresh_all lambda ────────────────────────────────────────────
-            *refresh_all = [disk_col_ptr, pool_col_ptr,
+            *refresh_all = [disk_col_ptr, pool_col_ptr, part_col_ptr, section_hdr_ptr,
                             selected_disk, selected_partition, selected_mounted,
-                            selected_removable, refresh_partitions, set_status]() {
+                            selected_removable, refresh_partitions, disk_turn, pool_turn, part_turn]() {
                 if (!g_xbus) return;
 
                 // ---- Disk list ----
-                auto dc = *disk_col_ptr;
-                if (dc) dc->clearChildren();
+                const uint32_t turn = ++*disk_turn;
+                auto still = std::make_shared<bool>(false);   // the disk that's selected is there
 
                 auto fetch_disk = std::make_shared<std::function<void(uint32_t)>>();
-                *fetch_disk = [disk_col_ptr, selected_disk, selected_partition,
+                *fetch_disk = [disk_col_ptr, part_col_ptr, section_hdr_ptr, selected_disk, selected_partition,
                                selected_mounted, selected_removable,
-                               refresh_partitions, fetch_disk](uint32_t page) {
+                               refresh_partitions, fetch_disk, disk_turn, part_turn, turn, still](uint32_t page) {
                     uint32_t pg_idx = page;
                     g_xbus->Call("com.freebsdx.Disk",
                         static_cast<uint32_t>(DiskOpcode::ListDisks),
                         {reinterpret_cast<const uint8_t*>(&pg_idx), sizeof(pg_idx)},
-                        [disk_col_ptr, selected_disk, selected_partition,
+                        [disk_col_ptr, part_col_ptr, section_hdr_ptr, selected_disk, selected_partition,
                          selected_mounted, selected_removable,
-                         refresh_partitions, fetch_disk, page](const XBusMessage& r) {
+                         refresh_partitions, fetch_disk, page, disk_turn, part_turn, turn, still](const XBusMessage& r) {
+                            if (turn != *disk_turn) return;
                             DiskListPage pg{};
                             std::memcpy(&pg, r.payload_, sizeof(pg));
 
                             auto dc2 = *disk_col_ptr;
                             if (!dc2) return;
+                            if (page == 0) dc2->clearChildren();
 
                             DiskInfo& d = pg.disk_;
                             d.name_[sizeof(d.name_)-1]  = '\0';
@@ -587,29 +602,36 @@ int main(int argc, char** argv) {
                                        : ThemeRole::Surface);
                             dc2->addChild(entry_btn);
 
+                            *still = *still || is_sel;
                             if (pg.has_more_) {
                                 if (*fetch_disk) (*fetch_disk)(page + 1);
+                            } else if (!*still && !selected_disk->empty()) {   // pulled out, or switched off
+                                ++*part_turn;
+                                *selected_disk = *selected_partition = "";
+                                *selected_mounted = *selected_removable = false;
+                                if (*part_col_ptr) (*part_col_ptr)->clearChildren();
+                                if (*section_hdr_ptr) (*section_hdr_ptr)->setText(fbx::xkit::tr("Select a disk"));
                             }
                         });
                 };
                 (*fetch_disk)(0);
 
                 // ---- ZFS pool list ----
-                auto pc = *pool_col_ptr;
-                if (pc) pc->clearChildren();
-
+                const uint32_t pools = ++*pool_turn;
                 auto fetch_pool = std::make_shared<std::function<void(uint32_t)>>();
-                *fetch_pool = [pool_col_ptr, fetch_pool](uint32_t page) {
+                *fetch_pool = [pool_col_ptr, fetch_pool, pool_turn, pools](uint32_t page) {
                     uint32_t pg_idx = page;
                     g_xbus->Call("com.freebsdx.Disk",
                         static_cast<uint32_t>(DiskOpcode::ListZpools),
                         {reinterpret_cast<const uint8_t*>(&pg_idx), sizeof(pg_idx)},
-                        [pool_col_ptr, fetch_pool, page](const XBusMessage& r) {
+                        [pool_col_ptr, fetch_pool, page, pool_turn, pools](const XBusMessage& r) {
+                            if (pools != *pool_turn) return;
                             ZpoolListPage pg{};
                             std::memcpy(&pg, r.payload_, sizeof(pg));
 
                             auto pc2 = *pool_col_ptr;
                             if (!pc2) return;
+                            if (page == 0) pc2->clearChildren();
 
                             ZpoolInfo& z = pg.pool_;
                             z.name_[sizeof(z.name_)-1]     = '\0';
@@ -651,17 +673,16 @@ int main(int argc, char** argv) {
                 // Refresh current disk's partitions if one is selected
                 if (!selected_disk->empty() && *refresh_partitions)
                     (*refresh_partitions)();
-
-                set_status(fbx::xkit::tr("Refreshed."));
             };
 
             // ── Initial load ──────────────────────────────────────────────────
             if (*refresh_all) (*refresh_all)();
 
-            // ── XBus broadcast: DiskChanged ───────────────────────────────────
+            // ── XBus broadcasts: a disk changed here, or a stick came, went or was opened elsewhere ──
             xbus.OnBroadcast([refresh_all](const XBusMessage& msg) {
-                if (std::strcmp(msg.service_name_, "com.freebsdx.Disk") == 0 &&
-                    msg.opcode_ == static_cast<uint32_t>(DiskOpcode::DiskChanged)) {
+                const std::string_view from(msg.service_name_, strnlen(msg.service_name_, sizeof(msg.service_name_)));
+                if ((from == "com.freebsdx.Disk" && msg.opcode_ == static_cast<uint32_t>(DiskOpcode::DiskChanged)) ||
+                    (from == "com.freebsdx.Sticks" && msg.opcode_ == static_cast<uint32_t>(StickOpcode::Changed))) {
                     if (*refresh_all) (*refresh_all)();
                 }
             });
